@@ -313,6 +313,19 @@ def test_discovery_p1s(make_bridge):
     assert len(status["availability"]) == 2 and status["availability_mode"] == "all"
 
 
+def test_discovery_online_sensor_identifies_printer_without_print_history(make_bridge):
+    """Frische Installation, Drucker aus, noch kein Druck: Dashboard muss den Drucker trotzdem finden."""
+    b, p = make_bridge(model="P1S", camera=False, preview=False)
+    b.publish_discovery(p)
+    online = next(c for t, c in _configs(b).items() if "/online/" in t)
+    assert online["availability"] == [{"topic": "bambu/bridge/status"}]
+    assert online["state_topic"] == p.t_avail and online["device_class"] == "connectivity"
+    payload, retain = b.ha.last(p.t_info)
+    info = json.loads(payload)
+    assert retain and info["bambu_role"] == "info" and info["bambu_serial"] == p.serial
+    assert info["bambu_slug"] == p.slug and info["cmd_topic"] == p.t_cmd and info["model"] == "P1S"
+
+
 def test_discovery_h2d_has_extra_sensors(make_bridge):
     b, p = make_bridge(model="H2D")
     b.publish_discovery(p)

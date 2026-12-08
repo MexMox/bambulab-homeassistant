@@ -33,7 +33,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import paho.mqtt.client as mqtt
 import yaml
 
-VERSION = "1.5.0"
+VERSION = "1.5.4"
 
 # Modell-Code -> (Anzeigename, Kamera-Typ, Kammer-Temperatursensor, Doppeldüse)
 #   chamber = TLS-JPEG-Stream auf Port 6000 (P1/A1-Serie)
@@ -234,6 +234,7 @@ class Printer:
         self.t_cmd = f"{base}/{self.slug}/cmd"
         self.t_camera = f"{base}/{self.slug}/camera"
         self.t_cam_attr = f"{base}/{self.slug}/camera_attr"
+        self.t_info = f"{base}/{self.slug}/info"
         self.t_report = f"device/{self.serial}/report"
         self.t_request = f"device/{self.serial}/request"
         self.t_last = f"{base}/{self.slug}/last_print"
@@ -1109,6 +1110,17 @@ class Bridge:
         for key, name, icon in (("pause", "Pausieren", "mdi:pause"), ("resume", "Fortsetzen", "mdi:play"),
                                 ("stop", "Stoppen", "mdi:stop"), ("refresh", "Aktualisieren", "mdi:refresh")):
             ent("button", key, name, command_topic=f"{p.t_cmd}/{key}", payload_press="PRESS", icon=icon)
+
+        # Verbindung: nur von der Bridge abhängig -> auch bei ausgeschaltetem Drucker verfügbar.
+        # Die Attribute identifizieren den Drucker für das Seitenleisten-Dashboard.
+        ent("binary_sensor", "online", "Verbindung", state_topic=p.t_avail, payload_on="online",
+            payload_off="offline", device_class="connectivity", entity_category="diagnostic",
+            json_attributes_topic=p.t_info, availability=[{"topic": self.t_bridge_status}])
+        self.ha.publish(p.t_info, json.dumps({
+            "bambu_serial": p.serial, "bambu_slug": p.slug, "bambu_role": "info",
+            "printer_name": p.name, "model": p.model, "cmd_topic": p.t_cmd,
+            "has_camera": p.camera_enabled, "has_preview": p.preview_enabled,
+        }, ensure_ascii=False), qos=1, retain=True)
 
         if p.camera_enabled:
             ent("camera", "camera", "Kamera", topic=p.t_camera, json_attributes_topic=p.t_cam_attr)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.4
+- Dashboard in der Seitenleiste: Drucker wird jetzt auch direkt nach einer Neuinstallation angezeigt, wenn er ausgeschaltet ist und noch nie gedruckt hat (bisher „Warte auf Daten …“)
+- Neuer Sensor `binary_sensor.bambu_<name>_online` („Verbindung“): zeigt, ob der Drucker erreichbar ist, und bleibt auch bei ausgeschaltetem Drucker verfügbar
+
 ## 1.5.3
 - Dashboard in der Seitenleiste: Ausgeschaltete Drucker werden jetzt angezeigt (bisher „Warte auf Daten …“), mit 3D-Vorschau bzw. Foto vom letzten Druck und Infoband – wie in der Dashboard-Karte
 - Licht-Taste wird bei ausgeschaltetem Drucker ausgeblendet

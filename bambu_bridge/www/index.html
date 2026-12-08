@@ -43,7 +43,7 @@ main{padding:20px;display:grid;gap:20px;max-width:1500px;margin:0 auto}
 .cam{position:relative;background:#000;aspect-ratio:16/9;display:grid;place-items:center;overflow:hidden}
 .cam img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none}
 .cam img.on{display:block}
-.cam .noimg{color:var(--muted);font-size:14px}
+.cam .noimg{color:var(--muted);font-size:14px;text-align:center;line-height:1.6}
 .cam .ovl{position:absolute;right:10px;bottom:10px;display:flex;gap:8px}
 .cam .ovl button{background:rgba(0,0,0,.6);backdrop-filter:blur(4px);padding:7px 11px;border-radius:10px;font-size:13px}
 .cam .ovl button.lit{color:#fde047}
@@ -277,7 +277,7 @@ function render() {
   // "3D-Vorschau" und "Letzter Druck" bleiben aber verfügbar und verraten Seriennummer + Slug.
   for (const [id, e] of Object.entries(entities)) {
     const a = e.attributes;
-    if (!id.startsWith('camera.') || !a.bambu_serial || !['preview', 'last_print'].includes(a.bambu_role)) continue;
+    if (!a.bambu_serial || !['info', 'preview', 'last_print'].includes(a.bambu_role)) continue;
     if (Object.values(statusToSerial).includes(a.bambu_serial)) continue;
     statusToSerial[a.bambu_slug ? `sensor.bambu_${a.bambu_slug}_status` : `__offline_${a.bambu_serial}`] = a.bambu_serial;
   }
@@ -288,14 +288,17 @@ function render() {
   for (const [statusId, serial] of Object.entries(statusToSerial)) {
     const e = entities[statusId];
     let c = cards[serial];
-    if (!c) { c = cards[serial] = { el: buildCard(serial), data: {} }; $('#main').appendChild(c.el); }
+    if (!c) { c = cards[serial] = { el: buildCard(serial), data: {}, serial }; $('#main').appendChild(c.el); }
     if (e && e.attributes.bambu_bridge) c.data = { ...e.attributes };
     c.available = !!e && e.state !== 'unavailable';
     c.cameraId = camBy(serial, 'live');
     c.previewId = camBy(serial, 'preview');
     c.lastId = camBy(serial, 'last_print');
-    const off = entities[c.previewId] || entities[c.lastId];
+    const info = Object.values(entities).find(x => x.attributes.bambu_role === 'info' && x.attributes.bambu_serial === serial);
+    const off = info || entities[c.previewId] || entities[c.lastId];
     c.offlineName = off?.attributes?.printer_name;
+    c.offlineModel = info?.attributes?.model;
+    if (!c.data.cmd_topic && info?.attributes?.cmd_topic) c.data.cmd_topic = info.attributes.cmd_topic;
     updateCard(c);
   }
 }
@@ -401,7 +404,7 @@ function updateCard(c) {
   c.el.classList.toggle('offline', !c.available);
 
   f('name').textContent = d.name || c.offlineName || 'Drucker';
-  f('model').textContent = [d.model, d.serial].filter(Boolean).join(' · ');
+  f('model').textContent = [d.model || c.offlineModel, d.serial || c.serial].filter(Boolean).join(' · ');
   const pill = f('pill');
   pill.textContent = c.available ? (d.status || '–') + ((d.hms || []).length ? ' ⚠' : '') : 'Offline';
   pill.className = 'pill ' + (!c.available || gs === 'FAILED' ? 'err'
@@ -510,7 +513,7 @@ function refreshCameras() {
     badge.hidden = !mode;
     box.classList.toggle('preview', mode === 'preview');
     if (!src) {
-      img.classList.remove('on'); no.style.display = ''; no.textContent = c.available ? 'Kein Kamerabild' : 'Drucker offline'; age.hidden = true; continue;
+      img.classList.remove('on'); no.style.display = ''; no.innerHTML = c.available ? 'Kein Kamerabild' : 'Drucker ausgeschaltet<br><small>Die 3D-Vorschau erscheint nach dem ersten Druck.</small>'; age.hidden = true; continue;
     }
     // Offline-Bilder ändern sich selten: nur neu laden, wenn sich die Quelle ändert
     if (mode && c._offSrc === src.attributes.entity_picture && img.classList.contains('on')) continue;

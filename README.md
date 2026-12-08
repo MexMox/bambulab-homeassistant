@@ -243,6 +243,7 @@ Die Beispiele gelten für einen Drucker mit dem Namen `P1S`. Bei anderem Namen �
 | `sensor.bambu_p1s_wifi` | Diagnose | WLAN-Signal in dBm |
 | `binary_sensor.bambu_p1s_printing` | Binär | Druck aktiv |
 | `binary_sensor.bambu_p1s_error` | Problem | Fehler / HMS-Meldung |
+| `binary_sensor.bambu_p1s_online` | Verbindung | Drucker erreichbar (bleibt bei ausgeschaltetem Drucker verfügbar) |
 | `light.bambu_p1s_chamber_light` | Licht | Kammerlicht |
 | `select.bambu_p1s_speed` | Auswahl | Leise / Standard / Sport / Ludicrous |
 | `button.bambu_p1s_pause` / `_resume` / `_stop` / `_refresh` | Taste | Steuerung |
